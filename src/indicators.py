@@ -142,7 +142,8 @@ def test_mann_whitney(df: pd.DataFrame, groupe: str, valeur: str,
 def test_spearman(df: pd.DataFrame, x: str, y: str) -> dict:
     """Mesure si x et y varient dans le même sens (corrélation de rang, robuste aux extrêmes).
 
-    rho proche de +1 : ensemble ; proche de -1 : en sens inverse ; proche de 0 : pas de lien monotone.
+    rho proche de +1 : ensemble ; proche de -1 : en sens inverse ;
+    proche de 0 : pas de lien monotone.
     """
     d = df[[x, y]].dropna()
     res = stats.spearmanr(d[x], d[y])
@@ -157,7 +158,10 @@ def test_spearman(df: pd.DataFrame, x: str, y: str) -> dict:
 
 def spearman_par_groupe(df: pd.DataFrame, x: str, y: str, groupe: str,
                         n_min: int = 30) -> pd.DataFrame:
-    """Refait la corrélation dans chaque groupe (ex. filière) pour discuter un facteur de confusion (EF-08)."""
+    """Refait la corrélation dans chaque groupe (ex. filière).
+
+    Sert à discuter un facteur de confusion (EF-08).
+    """
     lignes = []
     for nom, sous_df in df.groupby(groupe, observed=True):
         d = sous_df[[x, y]].dropna()

@@ -14,11 +14,11 @@ import streamlit as st
 RACINE = Path(__file__).resolve().parents[1]
 sys.path.append(str(RACINE))
 
-from src import indicators as ind
-from src.colonnes import renommer
+from src import indicators as ind  # noqa: E402 (import après sys.path)
+from src.colonnes import renommer  # noqa: E402
 
 FICHIER_PARQUET = RACINE / "data" / "processed" / "parcoursup.parquet"
-FICHIER_CSV = RACINE / "data" / "raw" / "fr-esr-parcoursup.csv"
+DOSSIER_BRUT = RACINE / "data" / "raw"
 SOURCE = "Source : Parcoursup, MESR (SIES), Licence Ouverte Etalab 2.0"
 COULEUR = "#21918c"  # couleur de la palette viridis, lisible par les daltoniens
 SEUIL_PETITES = 10  # capacité en dessous de laquelle les taux deviennent instables
@@ -36,10 +36,12 @@ def charger_donnees() -> pd.DataFrame:
     """Charge la table empilée si elle existe, sinon la session brute disponible."""
     if FICHIER_PARQUET.exists():
         df = pd.read_parquet(FICHIER_PARQUET)
-    elif FICHIER_CSV.exists():
-        df = pd.read_csv(FICHIER_CSV, sep=";")
     else:
-        return pd.DataFrame()
+        # En attendant la table empilée de src/loading.py : on empile les CSV de data/raw/
+        fichiers = sorted(DOSSIER_BRUT.glob("fr-esr-parcoursup*.csv"))
+        if not fichiers:
+            return pd.DataFrame()
+        df = pd.concat([renommer(pd.read_csv(f, sep=";")) for f in fichiers], ignore_index=True)
     # La table peut déjà avoir les noms courts (Parquet) ou les noms officiels (CSV brut)
     if "capacite" not in df.columns:
         df = renommer(df)
@@ -123,7 +125,8 @@ st.info("Un lycéen peut formuler jusqu'à 10 vœux : il est compté dans plusie
 # ---------------------------------------------------------------------------
 
 onglet_filieres, onglet_evolution, onglet_statut, onglet_detail, onglet_limites = st.tabs(
-    ["Comparer les filières", "Évolution", "Public / privé", "Détail par formation", "Limites des données"]
+    ["Comparer les filières", "Évolution", "Public / privé", "Détail par formation",
+     "Limites des données"]
 )
 
 with onglet_filieres:
@@ -135,7 +138,8 @@ with onglet_filieres:
         y=alt.Y("filiere_agregee:N", sort="-x", title=None),
         tooltip=[alt.Tooltip("filiere_agregee:N", title="Filière"),
                  alt.Tooltip("ratio_agrege:Q", title="Candidats par place", format=".1f"),
-                 alt.Tooltip("ratio_median_formations:Q", title="Médiane par formation", format=".1f"),
+                 alt.Tooltip("ratio_median_formations:Q", title="Médiane par formation",
+                             format=".1f"),
                  alt.Tooltip("nb_formations:Q", title="Formations")],
     ).properties(height=380)
     st.altair_chart(graphique, width="stretch")
@@ -150,14 +154,18 @@ with onglet_evolution:
         global_evo = ind.ratio_agrege(df, "session").sort_values("session")
         premiere, derniere = global_evo.iloc[0], global_evo.iloc[-1]
         variation = derniere["ratio_agrege"] / premiere["ratio_agrege"] - 1
-        sens = "reste stable" if abs(variation) < 0.02 else ("augmente" if variation > 0 else "diminue")
+        if abs(variation) < 0.02:
+            sens = "reste stable"
+        else:
+            sens = "augmente" if variation > 0 else "diminue"
         st.subheader(f"La demande {sens} : de {premiere['ratio_agrege']:.1f} à "
                      f"{derniere['ratio_agrege']:.1f} candidats par place entre "
                      f"{int(premiere['session'])} et {int(derniere['session'])}")
         graphique = alt.Chart(evo).mark_line(point=True).encode(
             x=alt.X("session:O", title="Session"),
             y=alt.Y("ratio_agrege:Q", title="Candidats par place", scale=alt.Scale(zero=True)),
-            color=alt.Color("filiere_agregee:N", title="Filière", scale=alt.Scale(scheme="viridis")),
+            color=alt.Color("filiere_agregee:N", title="Filière",
+                            scale=alt.Scale(scheme="viridis")),
             tooltip=["session", "filiere_agregee", alt.Tooltip("ratio_agrege:Q", format=".1f")],
         ).properties(height=380)
         st.altair_chart(graphique, width="stretch")
@@ -165,8 +173,10 @@ with onglet_evolution:
 
 with onglet_statut:
     effectifs = pd.crosstab(df["filiere_agregee"], df["statut_simplifie"])
-    comparables = [f for f in effectifs.index
-                   if all(effectifs.loc[f].get(s, 0) >= N_MIN_COMPARAISON for s in ["Public", "Privé"])]
+    comparables = [
+        f for f in effectifs.index
+        if all(effectifs.loc[f].get(s, 0) >= N_MIN_COMPARAISON for s in ["Public", "Privé"])
+    ]
     if not comparables:
         st.info(f"Aucune filière de la sélection ne compte au moins {N_MIN_COMPARAISON} formations "
                 "publiques et privées : comparaison impossible.")
@@ -179,11 +189,15 @@ with onglet_statut:
         st.subheader(f"Le privé est plus accessible que le public dans {nb_prive_plus} filière(s) "
                      f"comparable(s) sur {len(large)}")
         graphique = alt.Chart(comp).mark_bar().encode(
-            x=alt.X("taux_acces:Q", title="Taux d'accès médian (%)", scale=alt.Scale(domain=[0, 100])),
+            x=alt.X("taux_acces:Q", title="Taux d'accès médian (%)",
+                    scale=alt.Scale(domain=[0, 100])),
             y=alt.Y("statut_simplifie:N", title=None),
-            row=alt.Row("filiere_agregee:N", title=None, header=alt.Header(labelAngle=0, labelAlign="left")),
-            color=alt.Color("statut_simplifie:N", title="Statut", scale=alt.Scale(scheme="viridis")),
-            tooltip=["filiere_agregee", "statut_simplifie", alt.Tooltip("taux_acces:Q", format=".0f")],
+            row=alt.Row("filiere_agregee:N", title=None,
+                        header=alt.Header(labelAngle=0, labelAlign="left")),
+            color=alt.Color("statut_simplifie:N", title="Statut",
+                            scale=alt.Scale(scheme="viridis")),
+            tooltip=["filiere_agregee", "statut_simplifie",
+                     alt.Tooltip("taux_acces:Q", format=".0f")],
         ).properties(height=40)
         st.altair_chart(graphique, width="stretch")
         source(f"filières comptant au moins {N_MIN_COMPARAISON} formations de chaque statut")
@@ -196,7 +210,9 @@ with onglet_detail:
                 if c in df.columns]
     detail = df[colonnes]
     if recherche:
-        texte = detail.astype(str).apply(lambda col: col.str.contains(recherche, case=False, regex=False))
+        texte = detail.astype(str).apply(
+            lambda col: col.str.contains(recherche, case=False, regex=False)
+        )
         detail = detail[texte.any(axis=1)]
     st.dataframe(detail.sort_values("ratio_candidats_place", ascending=False),
                  width="stretch", hide_index=True)
@@ -210,10 +226,13 @@ with onglet_limites:
 - **Vœux multiples** : un lycéen formule jusqu'à 10 vœux et compte dans plusieurs formations ;
   le nombre de candidats par place mesure la demande, pas la concurrence réelle.
 - **Taux d'accès** : fourni par le ministère, il ne peut pas être recalculé à partir de ces données.
-- **Petites formations** : sous {SEUIL_PETITES} places, les taux deviennent extrêmes ; elles sont exclues par défaut.
-- **Comparaisons public / privé** : limitées aux filières comptant au moins {N_MIN_COMPARAISON} formations
-  de chaque statut, car public et privé ne proposent pas les mêmes filières.
+- **Petites formations** : sous {SEUIL_PETITES} places, les taux deviennent extrêmes ;
+  elles sont exclues par défaut.
+- **Comparaisons public / privé** : limitées aux filières comptant au moins
+  {N_MIN_COMPARAISON} formations de chaque statut, car public et privé ne proposent
+  pas les mêmes filières.
 - **Corrélation n'est pas causalité** : un écart entre groupes ne dit pas ce qui le provoque.
-- **Couverture** : formations hors apprentissage ; certains établissements recrutent hors Parcoursup.
+- **Couverture** : formations hors apprentissage ; certains établissements recrutent
+  hors Parcoursup.
 """)
     source()
