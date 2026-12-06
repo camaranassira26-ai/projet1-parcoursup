@@ -9,12 +9,14 @@ Les noms de colonnes ci-dessous sont les noms COURTS produits par src/loading.py
 """
 import pandas as pd
 
-# --- Noms de colonnes (à aligner avec loading.py)
-CLE_FORMATION = ["session", "cod_aff_form"]  # une formation = un code par session
-COL_DEPARTEMENT = "departement"
-COLS_NUMERIQUES = ["capacite", "nb_candidats", "nb_propositions", "nb_admis", "taux_acces"]
-COLS_POURCENTAGES = ["taux_acces", "pct_admis_boursiers", "pct_admis_femmes",
-                     "pct_admis_bac_general", "pct_admis_bac_techno", "pct_admis_bac_pro"]
+# --- Noms de colonnes (alignés avec RENOMMAGE dans src/colonnes.py)
+CLE_FORMATION = ["session", "code_formation"]  # une formation = un code par session
+COL_DEPARTEMENT = "code_departement"  # le code (01, 2A, 971), pas le nom du département
+COLS_NUMERIQUES = ["capacite", "nb_candidats", "nb_candidats_pp", "nb_propositions",
+                   "nb_admis", "taux_acces", "rang_dernier_appele_g1"]
+COLS_POURCENTAGES = ["taux_acces", "pct_admis_femmes", "pct_admis_boursiers",
+                     "pct_admis_bac_general", "pct_admis_bac_techno", "pct_admis_bac_pro",
+                     "pct_admis_mention_tb", "pct_admis_mention_tbf"]
 VALEURS_DEGUISEES = ["", "non renseigne", "nr", "n/a", "-"]
 
 
