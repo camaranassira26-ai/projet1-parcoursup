@@ -14,7 +14,7 @@ par des colonnes `flag_*` (src/cleaning.py). Les chiffres portent sur les 3 sess
 | ANO-04 | Taux d'accès manquant | 234 | 0,55 % | 128 / 91 / 15 | Conservée, exclue des calculs de taux |
 | ANO-05 | Taux d'accès = 0 | 41 | 0,10 % | 0 / 0 / 41 | Conservée, signalée (2025 uniquement) |
 | ANO-06 | Admis = 0 | 482 | 1,14 % | 138 / 165 / 179 | Conservée, signalée, manquant déguisé possible |
-| ANO-07 | Valeurs aberrantes (IQR) | voir `rapport_flags` | | | Signal seulement, jamais supprimée |
+| ANO-07 | Valeurs aberrantes (IQR) | 3 619 | 8,58 % | non détaillé | Signal seulement, jamais supprimée |
 
 ## Détail
 
@@ -61,15 +61,17 @@ par des colonnes `flag_*` (src/cleaning.py). Les chiffres portent sur les 3 sess
 
 ### ANO-07 : valeurs aberrantes (IQR)
 - **Détection** : `bornes_iqr` / `flag_aberrantes` (règle de Tukey, 1,5 x IQR).
+- **Volume** : 3 619 lignes (8,58 %). Pourcentages hors domaine (hors 0-100) : 0.
 - **Décision** : signal seulement. Une valeur extrême n'est pas une erreur (une grande université a légitimement une grande capacité). Rien n'est supprimé.
 
 ## Suivi des 6 contrôles obligatoires
 
 | Contrôle | Fait ? | Où |
 |----------|--------|----|
-| Types (département en texte, nombres) | Oui | `fix_types` ; codes `01`, `2A`, `971` conservés |
+| Types (département en texte, nombres) | Oui | `fix_types`, 0 valeur perdue à la conversion ; codes `01`, `2A`, `971` conservés |
 | Manquants et valeurs déguisées | Oui | ANO-04, ANO-05, ANO-06 |
-| Doublons | À compléter | `flag_duplicates`, chiffre à reporter |
+| Doublons | Oui | 0 doublon exact, 0 doublon fonctionnel (`flag_doublon_exact`, `flag_doublon_fonctionnel`) |
 | Valeurs aberrantes | Oui | ANO-02, ANO-03, ANO-07 |
 | Cohérence entre colonnes | Oui | ANO-03, ANO-06 |
 | Couverture et rupture de série | Oui pour les colonnes | Aucune colonne absente sur 2023, 2024, 2025 ; couverture par région à compléter |
+
