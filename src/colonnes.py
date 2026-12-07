@@ -29,9 +29,12 @@ RENOMMAGE = {
     "Capacité de l’établissement par formation": "capacite",
     "Effectif total des candidats pour une formation": "nb_candidats",
     "Effectif total des candidats en phase principale": "nb_candidats_pp",
-    "Effectif total des candidats ayant reçu une proposition d’admission de la part de l’établissement":
-        "nb_propositions",
-    "Effectif total des candidats ayant accepté la proposition de l’établissement (admis)": "nb_admis",
+    (
+        "Effectif total des candidats ayant reçu une proposition d’admission "
+        "de la part de l’établissement"
+    ): "nb_propositions",
+    "Effectif total des candidats ayant accepté la proposition de l’établissement (admis)":
+        "nb_admis",
     # Profil des admis (en %)
     "% d’admis dont filles": "pct_admis_femmes",
     "% d’admis néo bacheliers boursiers": "pct_admis_boursiers",
@@ -39,7 +42,8 @@ RENOMMAGE = {
     "% d’admis néo bacheliers technologiques": "pct_admis_bac_techno",
     "% d’admis néo bacheliers professionnels": "pct_admis_bac_pro",
     "% d’admis néo bacheliers avec mention Très Bien au bac": "pct_admis_mention_tb",
-    "% d’admis néo bacheliers avec mention Très Bien avec félicitations au bac": "pct_admis_mention_tbf",
+    "% d’admis néo bacheliers avec mention Très Bien avec félicitations au bac":
+        "pct_admis_mention_tbf",
     # Sélectivité fournie par le ministère (non recalculable, voir note méthodologique)
     "Taux d’accès": "taux_acces",
     "Rang du dernier appelé du groupe 1": "rang_dernier_appele_g1",
