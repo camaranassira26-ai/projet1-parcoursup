@@ -161,14 +161,47 @@ with onglet_evolution:
         st.subheader(f"La demande {sens} : de {premiere['ratio_agrege']:.1f} à "
                      f"{derniere['ratio_agrege']:.1f} candidats par place entre "
                      f"{int(premiere['session'])} et {int(derniere['session'])}")
-        graphique = alt.Chart(evo).mark_line(point=True).encode(
-            x=alt.X("session:O", title="Session"),
-            y=alt.Y("ratio_agrege:Q", title="Candidats par place", scale=alt.Scale(zero=True)),
-            color=alt.Color("filiere_agregee:N", title="Filière",
-                            scale=alt.Scale(scheme="viridis")),
-            tooltip=["session", "filiere_agregee", alt.Tooltip("ratio_agrege:Q", format=".1f")],
-        ).properties(height=380)
-        st.altair_chart(graphique, width="stretch")
+
+        # Trop de filières pour une couleur chacune : on en met quelques-unes en avant,
+        # les autres restent en gris pour le contexte.
+        derniere_session = evo["session"].max()
+        classement = (evo[evo["session"] == derniere_session]
+                      .sort_values("ratio_agrege", ascending=False)["filiere_agregee"].tolist())
+        en_avant = st.multiselect("Filières mises en avant (5 maximum)", classement,
+                                  default=classement[:5], max_selections=5)
+        evo["groupe"] = evo["filiere_agregee"].where(
+            evo["filiere_agregee"].isin(en_avant), "Autres filières")
+
+        axe_x = alt.X("session:O", title="Session", axis=alt.Axis(labelAngle=0))
+        axe_y = alt.Y("ratio_agrege:Q", title="Candidats par place", scale=alt.Scale(zero=True))
+        infobulle = [alt.Tooltip("filiere_agregee:N", title="Filière"),
+                     alt.Tooltip("session:O", title="Session"),
+                     alt.Tooltip("ratio_agrege:Q", title="Candidats par place", format=".1f")]
+
+        fond = alt.Chart(evo[evo["groupe"] == "Autres filières"]).mark_line(
+            color="#9e9e9e", opacity=0.5, strokeWidth=1.5, point=False
+        ).encode(x=axe_x, y=axe_y, detail="filiere_agregee:N", tooltip=infobulle)
+
+        # Palette Okabe-Ito : couleurs distinctes, conçues pour les daltoniens
+        palette = ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#CC79A7"]
+        couleur = alt.Color("filiere_agregee:N", title="Filière",
+                            scale=alt.Scale(domain=en_avant, range=palette[:len(en_avant)]),
+                            legend=None)
+        mis_en_avant = evo[evo["groupe"] != "Autres filières"]
+        lignes = alt.Chart(mis_en_avant).mark_line(strokeWidth=3, point=alt.OverlayMarkDef(size=70)
+                                                   ).encode(x=axe_x, y=axe_y, color=couleur,
+                                                            tooltip=infobulle)
+        # Nom écrit au bout de chaque courbe : l'information ne repose pas sur la couleur seule
+        etiquettes = alt.Chart(mis_en_avant[mis_en_avant["session"] == derniere_session]).mark_text(
+            align="left", dx=10, fontSize=13, fontWeight="bold"
+        ).encode(x=axe_x, y=axe_y, text="filiere_agregee:N", color=couleur)
+
+        # Marge à droite pour que les noms des filières ne soient pas coupés
+        st.altair_chart((fond + lignes + etiquettes).properties(
+            height=420, padding={"left": 5, "top": 5, "bottom": 5, "right": 150}),
+                        width="stretch")
+        st.caption("En gris : les autres filières. Survolez une courbe pour voir son nom et "
+                   "sa valeur.")
         source("attention aux changements de nomenclature entre sessions")
 
 with onglet_statut:
