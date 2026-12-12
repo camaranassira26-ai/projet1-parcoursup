@@ -1,0 +1,9 @@
+﻿pandas
+numpy
+pyarrow
+scipy
+seaborn
+matplotlib
+streamlit
+altair
+ruff
